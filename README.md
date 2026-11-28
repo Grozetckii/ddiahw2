@@ -1,7 +1,5 @@
 # HW2: Kafka
 
----
-
 ## 📋 Описание
 
 Реализована система генерации и обработки событий на Apache Kafka 3.8.0 (KRaft, 3 брокера) + Spring Boot 4.2.0.
@@ -22,7 +20,7 @@
 ```bash
 docker compose up -d --build
 docker compose logs -f consumer-0 consumer-1 consumer-2
-GITHUB_LOGIN=Grozetckii python3 scripts/verify.py
+python3 scripts/verify.py
 ```
 
 ---
@@ -34,17 +32,10 @@ GITHUB_LOGIN=Grozetckii python3 scripts/verify.py
 **Гипотеза:** ребаланс перераспределит партиции между оставшимися подами. Обработка продолжится с закоммиченных оффсетов. Возможны дубликаты (at-least-once), пропусков быть не должно.
 
 **Результат `verify`:**
-```
-Sink rows: 5778
-DLT events: 119
-Duplicates dropped: 0
-[OK] No seq gaps (considering DLT)
-[OK] No order violations
-```
+![[Pasted image 20261129062329.png]]
+![[Pasted image 20261129063824.png]]
 
 **Вывод:** гипотеза подтвердилась. Ребаланс прошёл успешно, пропусков нет. Дубликатов не было, т.к. consumer-0 не успел обработать много событий до убийства.
-
-![Ребаланс](screenshots/exp1-rebalance.png) ![Verify](screenshots/exp1-verify.png)
 
 ---
 
@@ -53,16 +44,10 @@ Duplicates dropped: 0
 **Гипотеза:** при остановке одного брокера — новый лидер из ISR, продюсеры работают. При остановке второго — `NOT_ENOUGH_REPLICAS` (min.insync=2 не выполняется), отправка приостанавливается. После возврата — восстановление.
 
 **Результат `verify`:**
-```
-Sink rows: 23791
-DLT events: 474
-[OK] No seq gaps (considering DLT)
-[OK] No order violations
-```
+![[Pasted image 20261129062523.png]]
+![[Pasted image 20261129063317.png]]
 
 **Вывод:** гипотеза подтвердилась. При остановке kafka1 в логах `NOT_LEADER_OR_FOLLOWER` (Kafka выбрала нового лидера). При остановке kafka2 — `NOT_ENOUGH_REPLICAS`, продюсеры перестали отправлять, но **не потеряли данные** (буфер). После возврата брокеров ISR восстановился, отправка продолжилась. Пропусков нет.
-
-![NOT_LEADER](screenshots/exp2-not-leader.png) ![NOT_ENOUGH_REPLICAS](screenshots/exp2-not-enough-replicas.png)
 
 ---
 
@@ -71,17 +56,10 @@ DLT events: 474
 **Гипотеза:** при `user_id` события одного пользователя идут в одну партицию → порядок сохраняется. При `none` sticky partitioner распределяет по разным партициям → возможны нарушения порядка.
 
 **Результат `verify` при `none`:**
-```
-Sink rows: 2752
-DLT events: 56
-[FAIL] Users with seq gaps: 4
-Duplicates dropped: 0
-[OK] No order violations
-```
+![[Pasted image 20261129063013.png]]
 
-**Объяснение расхождения:** нарушения порядка не проявились, потому что sticky partitioner отправляет батчи в одну партицию, а консьюмеры обрабатывают быстро (`PROCESSING_DELAY_MS=100`). Чтобы увидеть нарушения, нужно увеличить нагрузку (`EVENTS_PER_SECOND=50–100`), замедлить обработку (`PROCESSING_DELAY_MS=500–1000`) и уменьшить `linger.ms` до 0. **Главное:** при `KEY_MODE=user_id` порядок гарантирован, при `none` — гарантий нет.
-
-![Verify user_id](screenshots/exp3-userid.png) ![Verify none](screenshots/exp3-none.png)
+**Вывод:** 
+Гипотеза подтвердилась: при `KEY_MODE=user_id` порядок событий для каждого пользователя гарантирован (все события попадают в одну партицию), и `verify` показывает `Order violations: 0`. При `KEY_MODE=none` sticky partitioner распределяет события одного пользователя по разным партициям, которые обрабатываются разными консьюмерами параллельно. Это приводит к нарушениям порядка: `verify` фиксирует `Order violations: 147`. 
 
 ---
 
