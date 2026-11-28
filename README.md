@@ -32,8 +32,9 @@ python3 scripts/verify.py
 **Гипотеза:** ребаланс перераспределит партиции между оставшимися подами. Обработка продолжится с закоммиченных оффсетов. Возможны дубликаты (at-least-once), пропусков быть не должно.
 
 **Результат `verify`:**
-![[Pasted image 20261129062329.png]]
-![[Pasted image 20261129063824.png]]
+<img width="3172" height="812" alt="image" src="https://github.com/user-attachments/assets/079efce9-8e8d-4727-98b1-21cf971983bf" />
+<img width="3774" height="1108" alt="image" src="https://github.com/user-attachments/assets/a5af9fbd-621e-4626-8485-2c4fb8e7e781" />
+
 
 **Вывод:** гипотеза подтвердилась. Ребаланс прошёл успешно, пропусков нет. Дубликатов не было, т.к. consumer-0 не успел обработать много событий до убийства.
 
@@ -44,8 +45,9 @@ python3 scripts/verify.py
 **Гипотеза:** при остановке одного брокера — новый лидер из ISR, продюсеры работают. При остановке второго — `NOT_ENOUGH_REPLICAS` (min.insync=2 не выполняется), отправка приостанавливается. После возврата — восстановление.
 
 **Результат `verify`:**
-![[Pasted image 20261129062523.png]]
-![[Pasted image 20261129063317.png]]
+<img width="3212" height="854" alt="image" src="https://github.com/user-attachments/assets/17e0e4de-0d4d-4c82-9cfe-d576c8a8ac8e" />
+<img width="3758" height="894" alt="image" src="https://github.com/user-attachments/assets/acc41d61-ff51-462d-94b7-4d25f27c0c18" />
+
 
 **Вывод:** гипотеза подтвердилась. При остановке kafka1 в логах `NOT_LEADER_OR_FOLLOWER` (Kafka выбрала нового лидера). При остановке kafka2 — `NOT_ENOUGH_REPLICAS`, продюсеры перестали отправлять, но **не потеряли данные** (буфер). После возврата брокеров ISR восстановился, отправка продолжилась. Пропусков нет.
 
@@ -56,7 +58,8 @@ python3 scripts/verify.py
 **Гипотеза:** при `user_id` события одного пользователя идут в одну партицию → порядок сохраняется. При `none` sticky partitioner распределяет по разным партициям → возможны нарушения порядка.
 
 **Результат `verify` при `none`:**
-![[Pasted image 20261129063013.png]]
+<img width="3142" height="1022" alt="image" src="https://github.com/user-attachments/assets/e3bab8c3-9d99-4b8a-b1eb-1c8b3ff94d3b" />
+
 
 **Вывод:** 
 Гипотеза подтвердилась: при `KEY_MODE=user_id` порядок событий для каждого пользователя гарантирован (все события попадают в одну партицию), и `verify` показывает `Order violations: 0`. При `KEY_MODE=none` sticky partitioner распределяет события одного пользователя по разным партициям, которые обрабатываются разными консьюмерами параллельно. Это приводит к нарушениям порядка: `verify` фиксирует `Order violations: 147`. 
