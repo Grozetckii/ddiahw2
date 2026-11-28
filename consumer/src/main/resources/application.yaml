@@ -1,0 +1,35 @@
+spring:
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:kafka1:19092,kafka2:19092,kafka3:19092}
+    consumer:
+      group-id: events-processor
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: ru.grozetsky.consumer.model.Event
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+    listener:
+      ack-mode: record
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:postgres}:5432/${POSTGRES_DB:sink}
+    username: ${POSTGRES_USER:sink}
+    password: ${POSTGRES_PASSWORD:sink}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.xml
+
+app:
+  consumer-pod: ${CONSUMER_POD:consumer-0}
+  processing-delay-ms: ${PROCESSING_DELAY_MS:100}
+
+logging:
+  level:
+    org.springframework.kafka.listener.DeadLetterPublishingRecoverer: DEBUG

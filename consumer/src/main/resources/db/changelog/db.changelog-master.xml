@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="1" author="grozetsky">
+    <createTable tableName="processed_events">
+      <column name="event_id" type="uuid">
+        <constraints primaryKey="true" nullable="false"/>
+      </column>
+      <column name="user_id" type="varchar(255)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="seq" type="bigint">
+        <constraints nullable="false"/>
+      </column>
+      <column name="consumer_pod" type="varchar(100)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="topic" type="varchar(100)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="partition" type="int">
+        <constraints nullable="false"/>
+      </column>
+      <column name="kafka_offset" type="bigint">
+        <constraints nullable="false"/>
+      </column>
+      <column name="processed_at" type="timestamp" defaultValueComputed="now()"/>
+    </createTable>
+  </changeSet>
+
+</databaseChangeLog>

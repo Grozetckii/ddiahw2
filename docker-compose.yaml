@@ -143,6 +143,88 @@ services:
     networks:
       - kafka-net
 
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres-db
+    environment:
+      POSTGRES_DB: sink
+      POSTGRES_USER: sink
+      POSTGRES_PASSWORD: sink
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U sink -d sink" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - kafka-net
+
+  consumer-0:
+    build: ./consumer
+    environment:
+      CONSUMER_POD: consumer-0
+      PROCESSING_DELAY_MS: 100
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka1:19092,kafka2:19092,kafka3:19092
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: sink
+      POSTGRES_USER: sink
+      POSTGRES_PASSWORD: sink
+    ports:
+      - "8081:8080"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    networks:
+      - kafka-net
+
+  consumer-1:
+    build: ./consumer
+    environment:
+      CONSUMER_POD: consumer-1
+      PROCESSING_DELAY_MS: 100
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka1:19092,kafka2:19092,kafka3:19092
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: sink
+      POSTGRES_USER: sink
+      POSTGRES_PASSWORD: sink
+    ports:
+      - "8082:8080"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    networks:
+      - kafka-net
+
+  consumer-2:
+    build: ./consumer
+    environment:
+      CONSUMER_POD: consumer-2
+      PROCESSING_DELAY_MS: 100
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka1:19092,kafka2:19092,kafka3:19092
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: sink
+      POSTGRES_USER: sink
+      POSTGRES_PASSWORD: sink
+    ports:
+      - "8083:8080"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    networks:
+      - kafka-net
+
+volumes:
+  postgres-data:
+
 networks:
   kafka-net:
     driver: bridge
