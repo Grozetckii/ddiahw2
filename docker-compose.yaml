@@ -104,6 +104,45 @@ services:
     networks:
       - kafka-net
 
+  producer-0:
+    build: ./producer
+    environment:
+      PRODUCER_ID: 0
+      KEY_MODE: user_id
+      EVENTS_PER_SECOND: 5
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka1:19092,kafka2:19092,kafka3:19092
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    networks:
+      - kafka-net
+
+  producer-1:
+    build: ./producer
+    environment:
+      PRODUCER_ID: 1
+      KEY_MODE: user_id
+      EVENTS_PER_SECOND: 5
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka1:19092,kafka2:19092,kafka3:19092
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    networks:
+      - kafka-net
+
+  producer-2:
+    build: ./producer
+    environment:
+      PRODUCER_ID: 2
+      KEY_MODE: user_id
+      EVENTS_PER_SECOND: 5
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka1:19092,kafka2:19092,kafka3:19092
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    networks:
+      - kafka-net
+
 networks:
   kafka-net:
     driver: bridge

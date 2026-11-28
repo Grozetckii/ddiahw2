@@ -1,0 +1,18 @@
+spring:
+  kafka:
+    bootstrap-servers: kafka1:19092,kafka2:19092,kafka3:19092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+        linger.ms: 10
+        batch.size: 16384
+
+app:
+  producer-id: ${PRODUCER_ID:0}
+  key-mode: ${KEY_MODE:user_id}
+  events-per-second: ${EVENTS_PER_SECOND:5}
+  poison-rate: ${POISON_RATE:0.02}
